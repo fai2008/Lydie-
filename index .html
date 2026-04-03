@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Lune d'Amour | Poème Animé</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Dancing+Script:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(ellipse at center, #0a0f2a 0%, #030617 100%);
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            position: relative;
+            cursor: default;
+        }
+
+        /* CANVAS ÉTOILES */
+        #starCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* LUNE MAGNIFIQUE */
+        .moon-container {
+            position: absolute;
+            top: 8%;
+            right: 8%;
+            z-index: 3;
+            filter: drop-shadow(0 0 20px rgba(255, 245, 190, 0.7));
+            animation: floatMoon 6s ease-in-out infinite;
+        }
+
+        .moon {
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle at 35% 35%, #fffbe6, #ffe2a4);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 40px rgba(255, 235, 140, 0.8), 0 0 80px rgba(255, 210, 90, 0.4);
+            transition: transform 0.3s ease;
+            animation: moonGlow 3s ease-in-out infinite alternate;
+        }
+
+        /* cratères lunaires */
+        .moon::before {
+            content: "";
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: rgba(200, 170, 110, 0.3);
+            border-radius: 50%;
+            top: 25%;
+            left: 20%;
+            box-shadow: 45px 55px 0 5px rgba(180, 140, 80, 0.25), 85px 15px 0 3px rgba(170, 130, 70, 0.2), -15px 75px 0 8px rgba(160, 120, 60, 0.2);
+        }
+
+        .moon::after {
+            content: "";
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: rgba(220, 190, 130, 0.4);
+            border-radius: 50%;
+            bottom: 20%;
+            right: 20%;
+            box-shadow: -30px -20px 0 4px rgba(190, 150, 80, 0.3);
+        }
+
+        /* Conteneur de texte défilant (strophes animées) */
+        .poem-carousel {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            max-width: 800px;
+            background: rgba(10, 15, 35, 0.65);
+            backdrop-filter: blur(14px);
+            border-radius: 42px;
+            padding: 1.5rem 2rem;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 230, 180, 0.2);
+            z-index: 20;
+            border: 1px solid rgba(255, 210, 150, 0.4);
+            transition: all 0.4s ease;
+            animation: fadeSlideUp 1s ease-out;
+        }
+
+        .poem-carousel:hover {
+            background: rgba(10, 15, 35, 0.8);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 220, 140, 0.5);
+        }
+
+        .strophe-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.7rem;
+            font-weight: 500;
+            color: #fff8ec;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4), 0 0 8px rgba(255, 215, 150, 0.6);
+            line-height: 1.4;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            white-space: pre-wrap;
+            word-break: break-word;
+            letter-spacing: 0.02em;
+        }
+
+        /* petits points indicateurs */
+        .dots-container {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 235, 190, 0.5);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 4px #ffdfb0;
+        }
+
+        .dot.active {
+            width: 24px;
+            border-radius: 6px;
+            background: #ffe3a3;
+            box-shadow: 0 0 12px #ffc970;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .ctrl-btn {
+            background: rgba(255, 235, 200, 0.2);
+            border: 1px solid rgba(255, 210, 130, 0.6);
+            color: #fff2da;
+            font-size: 1.2rem;
+            padding: 5px 15px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255, 210, 120, 0.6);
+            color: #0f0b1f;
+            transform: scale(1.03);
+            border-color: #ffdd99;
+        }
+
+        /* coeurs flottants */
+        .heart-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+            overflow: hidden;
+        }
+
+        .floating-heart {
+            position: absolute;
+            bottom: -20px;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatHeart linear forwards;
+            filter: drop-shadow(0 0 5px rgba(255, 80, 120, 0.6));
+            z-index: 15;
+        }
+
+        /* animations */
+        @keyframes floatMoon {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        @keyframes moonGlow {
+            0% { box-shadow: 0 0 20px rgba(255, 235, 150, 0.6), 0 0 40px rgba(255, 200, 80, 0.3); }
+            100% { box-shadow: 0 0 45px rgba(255, 245, 180, 1), 0 0 90px rgba(255, 215, 100, 0.6); }
+        }
+
+        @keyframes floatHeart {
+            0% {
+                transform: translateY(0) scale(0.6);
+                opacity: 1;
+            }
+            80% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-110vh) scale(1.2) rotate(15deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 650px) {
+            .moon { width: 120px; height: 120px; }
+            .poem-carousel { padding: 1rem 1.2rem; width: 90%; }
+            .strophe-text { font-size: 1.2rem; }
+            .ctrl-btn { font-size: 0.9rem; padding: 3px 12px; }
+        }
+
+        @media (max-width: 480px) {
+            .strophe-text { font-size: 1rem; }
+            .moon { width: 90px; height: 90px; }
+        }
+
+        /* petite étoile filante occasionnelle (bonus) */
+        .shooting-star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 8px 2px rgba(255, 255, 200, 0.8);
+            opacity: 0;
+            z-index: 5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="starCanvas"></canvas>
+    <div class="moon-container">
+        <div class="moon"></div>
+    </div>
+
+    <div class="heart-container" id="heartContainer"></div>
+
+    <div class="poem-carousel" id="poemCarousel">
+        <div class="strophe-text" id="stropheText"></div>
+        <div class="dots-container" id="dotsContainer"></div>
+        <div class="controls">
+            <button class="ctrl-btn" id="prevBtn">◀ Précédent</button>
+            <button class="ctrl-btn" id="playPauseBtn">⏸ Pause</button>
+            <button class="ctrl-btn" id="nextBtn">Suivant ▶</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== POEME : strophes groupées (4 vers par strophe) ====================
+        const fullPoem = `Sous le voile argenté de la nuit silencieuse,
+La lune s’élève, douce et mystérieuse,
+Comme un secret gardé entre deux cœurs liés,
+Comme un regard qui ose enfin tout avouer.
+
+Elle éclaire nos âmes d’un reflet fragile,
+Fait danser nos pensées dans un rêve tranquille,
+Et dans ce calme pur où le monde s’oublie,
+Ton nom devient l’écho qui berce mon esprit.
+
+Tes yeux brillent plus fort que l’astre suspendu,
+Et même les étoiles semblent perdues,
+Car ton sourire trace, au fond de l’obscurité,
+Un chemin de lumière que je veux emprunter.
+
+Sous cette lune pleine, nos silences parlent,
+Nos mains se cherchent, nos frissons s’égarent,
+Et le temps lui-même suspend son envol,
+Pour nous laisser vivre un instant sans parole.
+
+Si un jour la nuit nous sépare en distance,
+Je lèverai les yeux avec espérance,
+Car la lune, fidèle à chaque instant,
+Te regarde aussi… doucement, en m’attendant.`;
+
+        // Séparer en strophes basées sur double saut de ligne ou par groupe de 4 lignes
+        let strophes = [];
+        const lines = fullPoem.split('\n');
+        let tempStrophe = [];
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (line === "") continue;
+            tempStrophe.push(line);
+            if (tempStrophe.length === 4) {
+                strophes.push(tempStrophe.join('<br>'));
+                tempStrophe = [];
+            }
+        }
+        if (tempStrophe.length > 0) strophes.push(tempStrophe.join('<br>')); // sécurité
+
+        // Variables carrousel
+        let currentIndex = 0;
+        let autoPlayInterval = null;
+        let isPlaying = true;
+        const stropheElement = document.getElementById('stropheText');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+
+        // Mise à jour du texte et des dots
+        function updateCarousel() {
+            if (!stropheElement) return;
+            // Animation douce (fade)
+            stropheElement.style.opacity = '0';
+            stropheElement.style.transform = 'translateY(8px)';
+            setTimeout(() => {
+                stropheElement.innerHTML = strophes[currentIndex];
+                stropheElement.style.opacity = '1';
+                stropheElement.style.transform = 'translateY(0px)';
+            }, 150);
+            
+            // Mise à jour des dots
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, idx) => {
+                if (idx === currentIndex) dot.classList.add('active');
+                else dot.classList.remove('active');
+            });
+        }
+
+        function nextStrophe() {
+            currentIndex = (currentIndex + 1) % strophes.length;
+            updateCarousel();
+        }
+
+        function prevStrophe() {
+            currentIndex = (currentIndex - 1 + strophes.length) % strophes.length;
+            updateCarousel();
+        }
+
+        function startAutoPlay() {
+            if (autoPlayInterval) clearInterval(autoPlayInterval);
+            autoPlayInterval = setInterval(() => {
+                if (isPlaying) {
+                    nextStrophe();
+                }
+            }, 6500); // temps poétique
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+            }
+        }
+
+        function togglePlayPause() {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                startAutoPlay();
+                playPauseBtn.innerHTML = '⏸ Pause';
+                playPauseBtn.style.background = 'rgba(255, 235, 200, 0.2)';
+            } else {
+                stopAutoPlay();
+                playPauseBtn.innerHTML = '▶ Lecture';
+                playPauseBtn.style.background = 'rgba(255, 180, 100, 0.4)';
+            }
+        }
+
+        // Créer les dots interactifs
+        function createDots() {
+            dotsContainer.innerHTML = '';
+            for (let i = 0; i < strophes.length; i++) {
+                const dot = document.createElement('div');
+                dot.classList.add('dot');
+                if (i === currentIndex) dot.classList.add('active');
+                dot.addEventListener('click', () => {
+                    currentIndex = i;
+                    updateCarousel();
+                    // réinitialiser le timer pour prolonger l'affichage de la strophe choisie
+                    if (isPlaying) {
+                        stopAutoPlay();
+                        startAutoPlay();
+                    }
+                });
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        // Initialisation carrousel + gestionnaires
+        function initCarousel() {
+            createDots();
+            updateCarousel();
+            startAutoPlay();
+            
+            prevBtn.addEventListener('click', () => {
+                prevStrophe();
+                if (isPlaying) {
+                    stopAutoPlay();
+                    startAutoPlay();
+                }
+            });
+            nextBtn.addEventListener('click', () => {
+                nextStrophe();
+                if (isPlaying) {
+                    stopAutoPlay();
+                    startAutoPlay();
+                }
+            });
+            playPauseBtn.addEventListener('click', togglePlayPause);
+        }
+
+        // ==================== ÉTOILES SCINTILLANTES (Canvas) ====================
+        const canvas = document.getElementById('starCanvas');
+        let ctx = canvas.getContext('2d');
+        let starsArray = [];
+        let animationId = null;
+        let width, height;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            generateStars();
+        }
+
+        function generateStars() {
+            const starCount = 400;
+            starsArray = [];
+            for (let i = 0; i < starCount; i++) {
+                starsArray.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 2.5 + 0.8,
+                    alpha: Math.random() * 0.6 + 0.3,
+                    speed: 0.005 + Math.random() * 0.02,
+                    phase: Math.random() * Math.PI * 2,
+                });
+            }
+        }
+
+        function drawStars() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+            // fond profond déjà présent via body, mais on peut dessiner un léger dégradé? non, mais on dessine les étoiles
+            for (let star of starsArray) {
+                // scintillement via sinus
+                const twinkle = 0.5 + 0.5 * Math.sin(Date.now() * star.speed + star.phase);
+                const alphaValue = Math.min(0.95, star.alpha + twinkle * 0.4);
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 245, 210, ${alphaValue})`;
+                ctx.fill();
+                // effet halo léger sur les plus grosses
+                if (star.radius > 1.8) {
+                    ctx.shadowBlur = 6;
+                    ctx.shadowColor = "rgba(255, 235, 170, 0.7)";
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+            // ajouter quelques étoiles plus brillantes occasionnelles (éclats)
+            ctx.fillStyle = "rgba(255, 255, 210, 0.9)";
+            for (let i = 0; i < 80; i++) {
+                if (Math.random() < 0.03) {
+                    let star = starsArray[i % starsArray.length];
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.radius * 1.2, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 200, 0.8)`;
+                    ctx.fill();
+                }
+            }
+            animationId = requestAnimationFrame(drawStars);
+        }
+
+        // ==================== CŒURS FLOTTANTS (animation & génération) ====================
+        const heartContainer = document.getElementById('heartContainer');
+        let heartInterval;
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('floating-heart');
+            // cœurs variés et élégants
+            const heartVariants = ['❤️', '💖', '💗', '💓', '💕', '💞', '🌸', '✨', '🌙']; // petite touche étoile lune
+            const symbol = heartVariants[Math.floor(Math.random() * heartVariants.length)];
+            heart.innerHTML = symbol;
+            const size = Math.floor(Math.random() * 24 + 18); // 18px à 42px
+            heart.style.fontSize = size + 'px';
+            heart.style.left = Math.random() * 100 + '%';
+            const duration = Math.random() * 6 + 4; // 4-10 secondes
+            heart.style.animation = `floatHeart ${duration}s linear forwards`;
+            heart.style.opacity = Math.random() * 0.6 + 0.5;
+            heart.style.filter = `drop-shadow(0 0 5px rgba(255,100,130,0.8))`;
+            heartContainer.appendChild(heart);
+            
+            // suppression après animation
+            heart.addEventListener('animationend', () => {
+                heart.remove();
+            });
+        }
+
+        function startHearts() {
+            if (heartInterval) clearInterval(heartInterval);
+            heartInterval = setInterval(() => {
+                // 2 à 4 cœurs à la fois pour fluidité
+                const heartsCount = Math.floor(Math.random() * 2) + 2;
+                for (let i = 0; i < heartsCount; i++) {
+                    createHeart();
+                }
+            }, 600);
+        }
+
+        // ==================== ÉTOILES FILANTES BONUS (petite surprise) ====================
+        function createShootingStar() {
+            const starDiv = document.createElement('div');
+            starDiv.classList.add('shooting-star');
+            const startX = Math.random() * window.innerWidth;
+            const startY = Math.random() * (window.innerHeight * 0.5);
+            starDiv.style.left = startX + 'px';
+            starDiv.style.top = startY + 'px';
+            starDiv.style.position = 'fixed';
+            starDiv.style.width = '3px';
+            starDiv.style.height = '3px';
+            starDiv.style.background = 'radial-gradient(circle, #fff9c4, #ffdfa0)';
+            starDiv.style.boxShadow = '0 0 12px #ffd58c';
+            starDiv.style.borderRadius = '50%';
+            starDiv.style.zIndex = '12';
+            starDiv.style.pointerEvents = 'none';
+            document.body.appendChild(starDiv);
+            
+            const angle = Math.random() * 60 + 20; // 20-80 deg
+            const rad = angle * Math.PI / 180;
+            const distance = 250;
+            const endX = startX + Math.cos(rad) * distance;
+            const endY = startY + Math.sin(rad) * distance;
+            
+            starDiv.animate([
+                { transform: 'translate(0,0) scale(1)', opacity: 0.9 },
+                { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.2)`, opacity: 0 }
+            ], {
+                duration: 1200,
+                easing: 'cubic-bezier(0.2, 0.9, 0.4, 1)',
+                fill: 'forwards'
+            });
+            
+            setTimeout(() => starDiv.remove(), 1400);
+        }
+        
+        function scheduleShootingStars() {
+            setInterval(() => {
+                if (Math.random() < 0.35) {
+                    createShootingStar();
+                }
+            }, 7000);
+        }
+
+        // ==================== INITIALISATION GLOBALE ====================
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                generateStars();
+            });
+            drawStars();
+            initCarousel();
+            startHearts();
+            scheduleShootingStars();
+            
+            // Ajouter une animation subtile au survol de la lune : éclat supplémentaire
+            const moonDiv = document.querySelector('.moon');
+            if (moonDiv) {
+                moonDiv.addEventListener('mouseenter', () => {
+                    moonDiv.style.transform = 'scale(1.02)';
+                    moonDiv.style.transition = 'transform 0.3s';
+                    for(let i=0; i<5; i++) setTimeout(() => createHeart(), 80);
+                });
+                moonDiv.addEventListener('mouseleave', () => {
+                    moonDiv.style.transform = 'scale(1)';
+                });
+            }
+            
+            // Petite vague de coeur initiale pour ambiance
+            for (let i = 0; i < 12; i++) {
+                setTimeout(() => createHeart(), i * 150);
+            }
+        }
+        
+        // Lancer tout
+        init();
+    </script>
+</body>
+</html>
+```
